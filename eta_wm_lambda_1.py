@@ -64,13 +64,12 @@ if __name__ == '__main__':
                     'omega_2_size' : 1,
                     'lambda_1_size' : 1536,
                     'lambda_1_ini' : _wp(5.),
-                    #'lambda_1_ini' : _wp(12.68),
                     'lambda_1_step' : _wp(0.01),
                     'spread_from_center' : _wp(1.e-7),
-                    'omega_2_initial_condition' : _wp(2.5),
+                    'omega_2_initial_condition' : _wp(np.sqrt(2.5)),
                     'gen_whisker_map' : True,
                     'explicit_eta' : None,
-                    'pre_catched_eta' : False,
+                    'pre_catched_eta' : True,
                     'full_porosity_count':False
                     }
     opencl_arguments_structure = {'global_size' : (map_aguments['initial_condition_size'],
@@ -85,7 +84,6 @@ if __name__ == '__main__':
 {map_aguments['initial_condition_size']}.dat"
 
 
-    #input_file = "./data/wm_eta_found_13-09-2026__10:26:23_gwm_True_it_time_10000000_eta_size_64_ensemble_size_128_1.5811388300841898.dat"
     input_file = "./data/wm_eta_found_17-10-2026__20:03:18_gwm_True_it_time_10000000_eta_size_1_ensemble_size_128.dat"
     Experiment_execution_instance = Experiment_execution_using_file(STATUS, map_aguments)
     Experiment_execution_instance.set_program_script('src/kernel_lambda_1_form.cl')

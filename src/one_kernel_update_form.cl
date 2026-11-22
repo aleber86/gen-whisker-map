@@ -51,8 +51,9 @@ __kernel void gen_whisker_map(
         __global uint *partition_tau,
         __global uint *partition_x,
         __local uint *partition_tau_local,
-        __local uint *partition_x_local,
-        __local uint *partition_y_local){
+        __local uint *partition_x_local
+        //__local uint *partition_y_local
+){
 
 
     uint gid_0 = get_global_id(0);
@@ -79,8 +80,10 @@ __kernel void gen_whisker_map(
         }
 
     }
+    /*
     for(uint index_local = 0; index_local<LOCAL_SIZE_y; index_local++)
         partition_y_local[lid_2*DIM_Y + LOCAL_SIZE_y + index_local] = 0;
+    */
     barrier(CLK_LOCAL_MEM_FENCE);
 
     uint index_global = gid_2 + offset_lambda ;
@@ -158,7 +161,7 @@ __kernel void gen_whisker_map(
             min_width = y;
         }
             atomic_add(partition_tau_local + lid_2*DIM_ANG + angular,1 );
-            atomic_add(partition_y_local + lid_2*DIM_Y + y_wide, 1);
+            //atomic_add(partition_y_local + lid_2*DIM_Y + y_wide, 1);
             if(GWM_FLAG && FULL_POROSITY_COUNT==0){
                 index_finder(0, ANGULAR_SCALE, x, DIM_ANG, &angular);
                 atomic_add(partition_x_local + lid_2*DIM_ANG + angular, 1);
@@ -199,12 +202,12 @@ __kernel void gen_whisker_map(
         }
 
 
-}
-	
+    }
+    /*	
     for(uint index_local = 0; index_local<LOCAL_SIZE_y; index_local++){
         partition_y[((gid_2*lsz_2+lid_2)*DIM_Y + lid_0*LOCAL_SIZE_y + index_local)*grp_sz_0 + grp_id_0] = 
             partition_y_local[lid_2*DIM_Y + lid_0*LOCAL_SIZE + index_local];
-    }
+    }*/
 
 }
 

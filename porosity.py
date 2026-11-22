@@ -220,9 +220,12 @@ class Experiment_execution_full(Experiment_execution):
         self.MAP_OUT_x = np.zeros((int(self._dim_y)*int(self._dim_ang), 3, self._lambda_1_range_map_out), dtype = _wpf)
         self.array_to_file = np.zeros((self._lambda_1_range, 31), _wp) #Creates array to save final output
         self.array_half = np.empty_like(self._lambda_1, dtype=_wp)
+        """
+        Not implemented:
         self.approximated_porosity_counter_map_t = np.zeros((int(self._g_size_0_s * self._g_size_1_s),
                                                             self._g_size_2_s), dtype=_wpui)
         self.approximated_porosity_counter_map_x = np.zeros_like(self.approximated_porosity_counter_map_t)
+        """
         if ~self._GWM_FLAG:
             self.initial_conditions_omega_2 = np.zeros_like(self.initial_conditions_omega_2, dtype = _wp)
             self.upsilon = np.zeros_like(self.upsilon, dtype=_wp)
@@ -265,8 +268,11 @@ class Experiment_execution_full(Experiment_execution):
         self.OCL_Object.buffer_global(self.counter_array_collision, "counter_array_collision")
         self.OCL_Object.buffer_global(self.counter_array_collision_x, "counter_array_collision_x")
         self.OCL_Object.buffer_global(self.partition_y, "partition_y") #ADDED: be advice
+        """
+        Not implemented:
         self.OCL_Object.buffer_global(self.approximated_porosity_counter_map_t, "approximated_porosity_counter_map_t")
         self.OCL_Object.buffer_global(self.approximated_porosity_counter_map_x, "approximated_porosity_counter_map_x")
+        """
         self.OCL_Object.buffer_local(self._local_id_0_s*self._local_id_1_s, 4, "counter")
         self.OCL_Object.buffer_local(self._local_id_0_s*self._local_id_1_s, 4, "counter_x")
         self.OCL_Object.buffer_local(self._local_id_0_s*self._local_id_1_s, 4, "counter_collision_tau")
@@ -275,8 +281,10 @@ class Experiment_execution_full(Experiment_execution):
         self.OCL_Object.buffer_local(self._local_id_0_s, 4, "counter_partition_x")
         self.OCL_Object.buffer_local(self._dim_ang*self._local_id_2, 4, "partition_tau_local") #ADDED: be advice
         self.OCL_Object.buffer_local(self._dim_ang*self._local_id_2, 4, "partition_x_local") #ADDED: be advice
+        """
+        Not implemented:
         self.OCL_Object.buffer_local(self._dim_y*self._local_id_2, 4, "partition_y_local") #ADDED: be advice
-
+        """
     def kernel_execution_gen_whisker_map(self, lambda_offset_it, wait = None) -> cl.Event:
         ev1 = self.OCL_Object.kernel.gen_whisker_map(self.OCL_Object.queue,
                                             (self._g_size_0, self._g_size_1, self._g_size_2),
@@ -299,7 +307,7 @@ class Experiment_execution_full(Experiment_execution):
                                             self.OCL_Object.partition_x_device,
                                             self.OCL_Object.partition_tau_local_device, #ADDED: be advice
                                             self.OCL_Object.partition_x_local_device, #ADDED: be advice
-                                            self.OCL_Object.partition_y_local_device, #ADDED: be advice
+                                            #self.OCL_Object.partition_y_local_device, #ADDED: be advice
                                             wait_for = None
                                             )
         return ev1
@@ -316,8 +324,6 @@ class Experiment_execution_full(Experiment_execution):
                                            self.OCL_Object.counter_device,
                                            self.OCL_Object.counter_array_x_device,
                                            self.OCL_Object.counter_x_device,
-                                           #self._dim_ang,
-                                           #self._dim_y,
                                            self.OCL_Object.half_device,
                                            _wpui(lambda_offset_it),
                                           self.OCL_Object.counter_collision_tau_device,
@@ -361,6 +367,8 @@ class Experiment_execution_full(Experiment_execution):
 
         return ev_shannon
 
+    """
+    Not implemented:
     def kernel_execution_approximated_porosity(self, wait=None) -> cl.Event:
 
         ev_approximated_porosity = self.OCL_Object.kernel.approximated_porosity(self.OCL_Object.queue,
@@ -377,7 +385,7 @@ class Experiment_execution_full(Experiment_execution):
                                                         wait_for = wait)
 
         return ev_approximated_porosity
-
+    """
 
     def save_auxilliary_data_map(self, index_offset  : int) -> None:
         for name in np.arange(self._lambda_1_range_map_out):
@@ -416,8 +424,9 @@ class Experiment_execution_full(Experiment_execution):
             cl.wait_for_events([ev_copy_map])
             ev2 = self.kernel_execution_reduction(lambda_offset_it,[ev_copy_map])
             #************************************************************************
-            cl.wait_for_events([ev2])
-            ev2 = self.kernel_execution_approximated_porosity([ev2])
+            #Approximated porosity not implemented
+            #cl.wait_for_events([ev2])
+            #ev2 = self.kernel_execution_approximated_porosity([ev2])
             #**********************************************************************
             cl.wait_for_events([ev2])
             ev_shannon = self.kernel_execution_Shannon_entropy([ev2])
@@ -441,17 +450,22 @@ class Experiment_execution_full(Experiment_execution):
             ev_collision_x = cl.enqueue_copy(self.OCL_Object.queue,\
                                              self.counter_array_collision_x,\
                                              self.OCL_Object.counter_array_collision_x_device)
+            """
+            Approximated porosity not implemented
             cl.enqueue_copy(self.OCL_Object.queue,\
                                              self.approximated_porosity_counter_map_t,\
                                              self.OCL_Object.approximated_porosity_counter_map_t_device)
             cl.enqueue_copy(self.OCL_Object.queue,\
                                              self.approximated_porosity_counter_map_x,\
                                              self.OCL_Object.approximated_porosity_counter_map_x_device)
+            """
             cl.wait_for_events([ ev_copy_6, ev_copy_8, ev_inform_tau,\
                                 ev_inform_x, ev_collision_tau, ev_collision_x ])
 
-            c_approx_t = np.sum(self.approximated_porosity_counter_map_t, axis=0)/self._dim_ang/self._dim_y
-            c_approx_x = np.sum(self.approximated_porosity_counter_map_x, axis=0)/self._dim_ang/self._dim_y
+            c_approx_t = np.zeros((self._g_size_2_s,))
+            c_approx_x = np.zeros((self._g_size_2_s,))
+            #c_approx_t = np.sum(self.approximated_porosity_counter_map_t, axis=0)/self._dim_ang/self._dim_y
+            #c_approx_x = np.sum(self.approximated_porosity_counter_map_x, axis=0)/self._dim_ang/self._dim_y
             #INFORMATION OF THE SHANNON ENTROPY******************************************************
             info_tau = information_shannon_entropy(self._dim_ang, self._dim_ensemble,\
                                                    self._max_iter, self.counter_information_tau)
@@ -638,7 +652,6 @@ if __name__ == '__main__':
                     'lambda_1_step' : _wp(0.01),
                     'spread_from_center' : _wp(1.e-7),
                     'omega_2_initial_condition' : _wp(np.sqrt(2.5)),
-                    #'omega_2_initial_condition' : _wp(np.sqrt(2.5)),
                     'gen_whisker_map' : True,
                     'explicit_eta' : None,
                     'pre_catched_eta' : True,
@@ -690,15 +703,9 @@ if __name__ == '__main__':
 {map_aguments['initial_condition_size']}.dat"
 
 
-    input_file = "./data/omega_2_1.5811388300841898.dat"
+    input_file = "./data/wm_eta_found_22-11-2026__10:56:03_gwm_True_it_time_10000000_eta_size_1_ensemble_size_128.dat"
     Experiment_execution_instance = Experiment_execution_full(STATUS, map_aguments, RANDOM = True)
     Experiment_execution_instance.set_program_script('src/one_kernel_update_form.cl')
-                                                     #pre_compile = {"#define MAXITER" : map_aguments["iteration_time"],
-                                                     #               "#define GWM_FLAG" : int(map_aguments["gen_whisker_map"]),
-                                                     #               "#define Y_OFFSET" : int(map_aguments["raster_size"]["_dim_y"]/2),
-                                                     #               "#define DIM_ANG" : map_aguments["raster_size"]["_dim_ang"],
-                                                     #               "#define DIM_Y" : map_aguments["raster_size"]["_dim_y"],
-                                                     #               "#define FULL_POROSITY_COUNT": 0})
     Experiment_execution_instance.set_file_as_initial_conditions(input_file)
     start_time = time.time()
     Experiment_execution_instance.create_device_buffers()
