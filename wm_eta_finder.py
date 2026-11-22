@@ -1,4 +1,8 @@
-"""Calculo de 'whisker map' generalizado"""
+"""
+Program evolves the GWM (Generalized Whisker Map) or GSM (Generalized Separatrix Map)
+to obtain the minimum half-width of the layer by using distinct values of
+free parameter eta.
+"""
 
 import pyopencl as cl
 import numpy as np
@@ -8,7 +12,7 @@ import time
 #Environment definitions
 _wp = np.float64 # Working Precision
 _wpi = np.int32 # Integer precision (for OpenCL arguments)
-_pi = 4.0*np.arctan(1.0) # System definition of pi
+_pi = np.pi
 
 class Evolution_eta_finder:
     def __init__(self,  arguments : dict):
@@ -37,7 +41,7 @@ class Evolution_eta_finder:
         self.initial_conditions = self.set_initial_condition_xty()
         self.initial_conditions_eta = self.set_initial_conditions_free_parameter()
         self.initial_conditions_omega_2 = self.set_initial_conditions_omega_2()
-        self.upsilon = self.set_upsilon(self.is_gwm)
+        self.upsilon = self.set_upsilon()
         self._lambda_2 = self._lambda_1 * self.initial_conditions_omega_2
         self.mu = self.set_mu()
 
@@ -58,15 +62,33 @@ class Evolution_eta_finder:
 
 
     def set_initial_condition_xty(self):
+        """Definition of initial condition ensemble. All points are created around the center (0,0,0)
+        of the chaotic layer (stochastic layer) with a spread value.
+
+        Args:
+            None.
+
+        Returns:
+            Array type of float, shape (dim_of_ensemble, 3).
+        """
 
         initial_conditions = np.array(np.random.uniform(-1,1, (self._dim_ensemble, 3)), dtype = _wp)*self._SPREAD
         return initial_conditions
 
-    def set_initial_conditions_free_parameter(self):
+    def set_initial_conditions_free_parameter(self, delta_space = 0.01):
+        """Definition of eta (free parameter) of the GWM (Generalized Whisker Map), or
+        GSM (Generalized Separatrix Map).
+
+        Args:
+            delta_space: delta eta value, spacing between eta elements.
+
+        Returns:
+            Array type of eta values, shape (dim_eta,).
+
+        """
 
         if self.explicit_eta is None:
-            #initial_conditions_eta = np.random.uniform(0.01, 2.*_pi, size=self._dim_eta)
-            initial_conditions_eta = np.linspace(0.01, 2.*_pi, self._dim_eta, dtype=_wp)
+            initial_conditions_eta = np.linspace(delta_space, 2.*_pi, self._dim_eta, dtype=_wp)
             initial_conditions_eta[np.where(initial_conditions_eta<0.)] = \
                 initial_conditions_eta[np.where(initial_conditions_eta<0.)] + 2.*_pi
         else:
@@ -75,23 +97,36 @@ class Evolution_eta_finder:
         return initial_conditions_eta
 
     def set_initial_conditions_omega_2(self):
+        """Explicit definition of omega. Not implemented array structure.
+
+        Args:
+            None.
+
+        Returns:
+            Array of one element, explicit omega_2 value definition.
+        """
         array_omega_2 = np.array([self._omega_2_ini + self._step * i\
                                   for i in np.arange(self._omega_2_range)], dtype=_wp)
         return array_omega_2
 
-    def set_upsilon(self, gen_whisker_map = True) -> np.array:
-        _v_zero = 0.
-        if gen_whisker_map:
-            _v_zero = 1.
-        #array_upsilon = self.initial_conditions_omega_2**2 *np.sinh(_pi*self._lambda_1/2.)\
-        #    /np.sinh(self._lambda_1*_pi/2.*self.initial_conditions_omega_2)
-        #array_upsilon = self.initial_conditions_omega_2**2 * np.sinh(_pi*self._lambda_1)/\
-        #    np.sinh(self.initial_conditions_omega_2 *_pi * self._lambda_1)*\
-        #    np.exp(self.initial_conditions_omega_2 - 1.)*self._lambda_1*_pi*0.5
-        #array_upsilon = array_upsilon * _v_zero
-        array_upsilon = self.initial_conditions_omega_2**2\
+    def set_upsilon(self) -> np.array:
+        """Definition of upsilon value by the asymptotic aproximation for lambda_1>>1.
+        If the GWM flag is set to 0, the values of upsilon are all 0 to evolve the
+        Whisker Map (Separatrix Map) of the time-perturbed pendulum model.
+
+        Args:
+            None.
+
+        Returns:
+            Array of float with upsilon definition, shape (lambda_1_range,).
+        """
+
+        if self.is_gwm:
+
+            array_upsilon = self.initial_conditions_omega_2**2\
             *np.exp((1.-self.initial_conditions_omega_2)*self._lambda_1*np.pi*0.5)
-        array_upsilon = array_upsilon * _v_zero
+        else:
+            array_upsilon = np.zeros((self._lambda_1_range,), dtype=_wp)
 
         return array_upsilon
 
@@ -143,10 +178,6 @@ class Experiment_execution(Evolution_eta_finder):
         if not pre_compile is None:
             for index, values in pre_compile.items():
                 script = script.replace(index, f"{index} {values}")
-                #script = script.replace("#define MAXITER", f"#define MAXITER {self._max_iter}")
-                #script = script.replace("#define FLAG_GWM", f"#define FLAG_GWM {self._GWM_FLAG}")
-                #script = script.replace("#define Y_OFFSET", f"#define FLAG_GWM {self._GWM_FLAG}")
-                #script = script.replace("#define FLAG_GWM", f"#define FLAG_GWM {self._GWM_FLAG}")
         with open('src/kernel_lambda_1.cl', 'w') as file:
             file.write(script)
         self.OCL_Object.program(inculuded, ['-I ./includes', f'-D MAXITER={self._max_iter}',
@@ -259,12 +290,12 @@ class Experiment_execution(Evolution_eta_finder):
         #
 
 if __name__ == '__main__':
-    map_aguments = {'iteration_time' : 10**7,
+    map_aguments = {'iteration_time' : 10**4,
                     'initial_condition_size' : 128,
                     'free_parameter_size' : 64,
                     'omega_2_size' : 1,
-                    'lambda_1_size' : 128,
-                    'lambda_1_ini' : _wp(15.0),
+                    'lambda_1_size' : 1536,
+                    'lambda_1_ini' : _wp(5.),
                     'lambda_1_step' : _wp(0.01),
                     'spread_from_center' : _wp(1.e-7),
                     'omega_2_initial_condition' : _wp(np.sqrt(np.pi/3)+4.),
@@ -288,10 +319,6 @@ if __name__ == '__main__':
 
     Experiment_execution_instance = Experiment_execution(STATUS, arguments_of_the_map=map_aguments)
     Experiment_execution_instance.set_program_script('src/kernel_lambda_1_form.cl')
-                                                     #pre_compile = {"#define MAXITER": map_aguments["iteration_time"],
-                                                     #               "#define GWM_FLAG" : int(map_aguments["gen_whisker_map"]),
-                                                     #               "#define EXPLICIT_ETA" : 1 if map_aguments["explicit_eta"]  else 0,
-                                                     #               "#define ONE_ETA_FLAG" : int(map_aguments["pre_catched_eta"])})
     start_time = time.time()
     Experiment_execution_instance.create_device_buffers()
     Experiment_execution_instance.execute_experiment(opencl_arguments_structure)
