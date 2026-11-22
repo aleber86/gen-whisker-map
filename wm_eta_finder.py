@@ -8,12 +8,11 @@ import time
 #Environment definitions
 _wp = np.float64 # Working Precision
 _wpi = np.int32 # Integer precision (for OpenCL arguments)
-_random_seed = 34567890
 _pi = 4.0*np.arctan(1.0) # System definition of pi
-np.random.seed(_random_seed)
 
 class Evolution_eta_finder:
     def __init__(self,  arguments : dict):
+
         self._ONE_ETA_FLAG = _wpi(0)
         self._GWM_FLAG = _wpi(0)
         self._EXPLICIT_ETA = _wpi(1)
@@ -84,9 +83,14 @@ class Evolution_eta_finder:
         _v_zero = 0.
         if gen_whisker_map:
             _v_zero = 1.
-        array_upsilon = self.initial_conditions_omega_2**2 *np.sinh(_pi*self._lambda_1/2.)\
-            /np.sinh(self._lambda_1*_pi/2.*self.initial_conditions_omega_2)
-
+        #array_upsilon = self.initial_conditions_omega_2**2 *np.sinh(_pi*self._lambda_1/2.)\
+        #    /np.sinh(self._lambda_1*_pi/2.*self.initial_conditions_omega_2)
+        #array_upsilon = self.initial_conditions_omega_2**2 * np.sinh(_pi*self._lambda_1)/\
+        #    np.sinh(self.initial_conditions_omega_2 *_pi * self._lambda_1)*\
+        #    np.exp(self.initial_conditions_omega_2 - 1.)*self._lambda_1*_pi*0.5
+        #array_upsilon = array_upsilon * _v_zero
+        array_upsilon = self.initial_conditions_omega_2**2\
+            *np.exp((1.-self.initial_conditions_omega_2)*self._lambda_1*np.pi*0.5)
         array_upsilon = array_upsilon * _v_zero
 
         return array_upsilon
@@ -99,7 +103,10 @@ class Evolution_eta_finder:
 
 
 class Experiment_execution(Evolution_eta_finder):
-    def __init__(self, name_file_output : str, arguments_of_the_map : dict):
+    def __init__(self, name_file_output : str, arguments_of_the_map : dict, RANDOM = False):
+        if not RANDOM:
+            _random_seed = 34567890
+            np.random.seed(_random_seed)
         Evolution_eta_finder.__init__(self, arguments_of_the_map)
         self.file_output_name = name_file_output
         self.OCL_Object = OpenCL_Object()
@@ -252,23 +259,24 @@ class Experiment_execution(Evolution_eta_finder):
         #
 
 if __name__ == '__main__':
-    map_aguments = {'iteration_time' : 10**6,
+    map_aguments = {'iteration_time' : 10**7,
                     'initial_condition_size' : 128,
-                    'free_parameter_size' : 128,
+                    'free_parameter_size' : 64,
                     'omega_2_size' : 1,
                     'lambda_1_size' : 128,
-                    'lambda_1_ini' : _wp(5.0),
+                    'lambda_1_ini' : _wp(15.0),
                     'lambda_1_step' : _wp(0.01),
                     'spread_from_center' : _wp(1.e-7),
-                    'omega_2_initial_condition' : _wp(np.sqrt(2.5)),
-                    'gen_whisker_map' : False,
+                    'omega_2_initial_condition' : _wp(np.sqrt(np.pi/3)+4.),
+                    'gen_whisker_map' : True,
                     'explicit_eta' : None,
+                    'full_porosity_count':False,
                     'pre_catched_eta' : False,
                     }
     opencl_arguments_structure = {'global_size' : (map_aguments['initial_condition_size'],
                                                    map_aguments['free_parameter_size'],
                                                    map_aguments['lambda_1_size']),
-                                  'local_size' : (8,8,4)}
+                                  'local_size' : (4,4,4)}
     date = time.strftime('%d-%m-%Y__%H:%M:%S')
     omega_2 = ""
     if map_aguments['gen_whisker_map'] : omega_2 = f"_{map_aguments['omega_2_initial_condition']}"

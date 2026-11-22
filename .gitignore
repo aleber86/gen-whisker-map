@@ -1,12 +1,12 @@
 #pycache
 */__pycache__/*.pyc
 __pycache__/*
-
 #output/input
 *.dat
 
 #any back_up_data
 back_up_data/
+data/*
 
 #
 deprecated/

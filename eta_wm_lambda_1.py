@@ -14,12 +14,18 @@ class Experiment_execution_using_file(Experiment_execution):
         Experiment_execution.__init__(self, output_file, arguments_of_the_map)
 
     def set_file_as_initial_conditions(self, input_file : str ):
-        with open(input_file, "r") as file_input:
-            array_input = np.loadtxt(file_input, dtype = _wp)
-            self._lambda_1 = array_input[:,0].copy()
-            self._lambda_2 = array_input[:,1].copy()
-            self.mu = array_input[:,3].copy()
-            self.initial_conditions_eta = array_input[:,4].copy()
+        if self.pre_catched_eta:
+            with open(input_file, "r") as file_input:
+                array_input = np.loadtxt(file_input, dtype = _wp)
+                self._lambda_1 = array_input[:,0].copy()
+                self._lambda_2 = array_input[:,1].copy()
+                self.mu = array_input[:,3].copy()
+                self.initial_conditions_eta = array_input[:,4].copy()
+        else:
+
+            self.initial_conditions_eta = np.ones((self._lambda_1_range, ), dtype=_wp) * self.explicit_eta
+            self.mu = np.ones((self._lambda_1_range, ), dtype=_wp) * 0.
+
 
     def digest_statistics(self, ensemble_axis = 0, eta_axis = 0, verbose = False) -> np.array:
 
@@ -52,23 +58,25 @@ class Experiment_execution_using_file(Experiment_execution):
 
 if __name__ == '__main__':
 
-    map_aguments = {'iteration_time' : 10**4,
-                    'initial_condition_size' : 256,
+    map_aguments = {'iteration_time' : 10**7,
+                    'initial_condition_size' : 128,
                     'free_parameter_size' : 1,
                     'omega_2_size' : 1,
                     'lambda_1_size' : 1536,
-                    'lambda_1_ini' : _wp(5.0),
+                    'lambda_1_ini' : _wp(5.),
+                    #'lambda_1_ini' : _wp(12.68),
                     'lambda_1_step' : _wp(0.01),
                     'spread_from_center' : _wp(1.e-7),
-                    'omega_2_initial_condition' : _wp(np.sqrt(2.5)),
-                    'gen_whisker_map' : False,
+                    'omega_2_initial_condition' : _wp(2.5),
+                    'gen_whisker_map' : True,
                     'explicit_eta' : None,
-                    'pre_catched_eta' : True
+                    'pre_catched_eta' : False,
+                    'full_porosity_count':False
                     }
     opencl_arguments_structure = {'global_size' : (map_aguments['initial_condition_size'],
                                                    1,
                                                    map_aguments['lambda_1_size']),
-                                  'local_size' : (16,1,4)}
+                                  'local_size' : (16,1,16)}
     date = time.strftime('%d-%m-%Y__%H:%M:%S')
     print(f"Start time: {date}")
     STATUS = f"data/wm_eta_found_{date}_gwm_{map_aguments['gen_whisker_map']}_it_time_\
@@ -77,7 +85,8 @@ if __name__ == '__main__':
 {map_aguments['initial_condition_size']}.dat"
 
 
-    input_file = "./data/wm_eta_found_07-03-2026__21:08:00_gwm_False_it_time_100_eta_size_40_ensemble_size_256.dat"
+    #input_file = "./data/wm_eta_found_13-09-2026__10:26:23_gwm_True_it_time_10000000_eta_size_64_ensemble_size_128_1.5811388300841898.dat"
+    input_file = "./data/wm_eta_found_17-10-2026__20:03:18_gwm_True_it_time_10000000_eta_size_1_ensemble_size_128.dat"
     Experiment_execution_instance = Experiment_execution_using_file(STATUS, map_aguments)
     Experiment_execution_instance.set_program_script('src/kernel_lambda_1_form.cl')
     Experiment_execution_instance.set_file_as_initial_conditions(input_file)

@@ -123,6 +123,7 @@ def save_output_to_file(array_to_be_saved : np.array, file_name : str):
                         "max mLCE(tan_map)", "std mLCE(tan_map)",
                         "mean_hw(orbits)", "min_hw(max eta)", "max_hw(max eta)",
                         "std_width(orbits)", "min_widht(all)", "y_max_tangent_map",
+                        "<h>(all MEGNO)", "std(h)(MEGNO)"
                         ]
 
     headers = "#"
@@ -151,8 +152,8 @@ def mask_gather(array_in : np.array, array_comp : np.array) -> np.array:
 
 
 class Experiment_execution_full(Experiment_execution):
-    def __init__(self,output_file : str, arguments_of_the_map : dict):
-        Experiment_execution.__init__(self, output_file, arguments_of_the_map)
+    def __init__(self,output_file : str, arguments_of_the_map : dict, RANDOM = False):
+        Experiment_execution.__init__(self, output_file, arguments_of_the_map, RANDOM)
 
         self.directory = arguments_of_the_map['directory']
         self._save_maps = arguments_of_the_map['save_maps']
@@ -198,6 +199,7 @@ class Experiment_execution_full(Experiment_execution):
         self.output_matrix = np.zeros((self._lambda_1_range, self._dim_ensemble), dtype=_wp)
         self.max_width_matrix = np.zeros((self._lambda_1_range, self._dim_ensemble), dtype=_wp)
         self.min_width_matrix = np.zeros((self._lambda_1_range, self._dim_ensemble), dtype=_wp)
+        self.mLCE = np.zeros((self._lambda_1_range, self._dim_ensemble), dtype = _wp)
         self.counter_array = np.zeros((_grp_sz_0*_grp_sz_1, self._g_size_2_s), dtype=_wpui)
         self.counter_array_x = np.zeros((_grp_sz_0*_grp_sz_1, self._g_size_2_s), dtype=_wpui)
         self.counter_array_collision = np.zeros((_grp_sz_0*_grp_sz_1, self._g_size_2_s), dtype=_wpui)
@@ -208,7 +210,6 @@ class Experiment_execution_full(Experiment_execution):
         self.CONSTANT_MAX_POINTS_ADDED = self.CONSTANT_MAX_POINTS_ADDED.astype(_wp)
         self.LCE_MAP = np.zeros(( self._g_size_2,self._dim_y,self._dim_ang), dtype = _wpui)
         self.LCE_MAP_x = np.zeros(( self._g_size_2,self._dim_y, self._dim_ang), dtype = _wpui)
-        self.mLCE = np.zeros((self._lambda_1_range, self._dim_ensemble), dtype = _wp)
         self.partition_tau = np.zeros((self._g_size_2*self._local_id_2, self._dim_ang, int(self._dim_ensemble/self._local_id_0)), dtype = _wpui)
         self.partition_x = np.zeros((self._g_size_2*self._local_id_2, self._dim_ang, int(self._dim_ensemble/self._local_id_0)), dtype = _wpui)
         self.partition_y = np.zeros((self._g_size_2*self._local_id_2, self._dim_y, int(self._dim_ensemble/self._local_id_0)), dtype=_wpui) #ADDED: be advice
@@ -217,7 +218,7 @@ class Experiment_execution_full(Experiment_execution):
         #WATCH OUT  !!!!!!!!
         self.MAP_OUT = np.zeros((int(self._dim_y)*int(self._dim_ang), 3, self._lambda_1_range_map_out), dtype = _wpf)
         self.MAP_OUT_x = np.zeros((int(self._dim_y)*int(self._dim_ang), 3, self._lambda_1_range_map_out), dtype = _wpf)
-        self.array_to_file = np.zeros((self._lambda_1_range, 29), _wp) #Creates array to save final output
+        self.array_to_file = np.zeros((self._lambda_1_range, 31), _wp) #Creates array to save final output
         self.array_half = np.empty_like(self._lambda_1, dtype=_wp)
         self.approximated_porosity_counter_map_t = np.zeros((int(self._g_size_0_s * self._g_size_1_s),
                                                             self._g_size_2_s), dtype=_wpui)
@@ -288,10 +289,6 @@ class Experiment_execution_full(Experiment_execution):
                                             self.OCL_Object.lambda_2_device, self.OCL_Object.v_device,
                                             self.OCL_Object.initial_conditions_eta_device,
                                             self.OCL_Object.omega_2_device,
-                                            #self._max_iter,
-                                            #self._dim_ang,
-                                            #self._dim_y,
-                                            #self._lambda_1_range,
                                             self.OCL_Object.half_device,
                                             self.OCL_Object.mLCE_device,
                                             self.OCL_Object.LCE_MAP_device,
@@ -303,7 +300,6 @@ class Experiment_execution_full(Experiment_execution):
                                             self.OCL_Object.partition_tau_local_device, #ADDED: be advice
                                             self.OCL_Object.partition_x_local_device, #ADDED: be advice
                                             self.OCL_Object.partition_y_local_device, #ADDED: be advice
-#                                            self._GWM_FLAG,
                                             wait_for = None
                                             )
         return ev1
@@ -526,14 +522,19 @@ class Experiment_execution_full(Experiment_execution):
 
     def digest_statistics(self,file_name, _axis = 1, verbose = False) -> np.array:
         #Maximal Lyapunov characteristic exponent (MEGNO) shape: (_lambda_1_range)
-        mlce =2.*np.fabs(np.mean(self.mLCE, axis=1) - 2.)/_wp(self._max_iter)
+
+
+
+        #mLCE_MEGNO_per_orbit = np.flip(mLCE_MEGNO_per_orbit, axis=_axis)
+
+        mlce =(np.fabs(2*np.mean(self.mLCE, axis=_axis)) - 2.)/_wp(self._max_iter)
 
         #Maximal Lyapunov characteristic exponent (MEGNO) shape: (_lambda_1_range)
-        mLCE_M = 2.*np.fabs(np.sum(self.mLCE, axis = _axis)/\
+        mLCE_M = np.fabs(2*np.sum(self.mLCE, axis = _axis)/\
                             _wp(self._dim_ensemble) - 2.)/_wp(self._max_iter)
 
         #Maximal Lyapunov characteristic exponent (MEGNO) shape: (_lambda_1_range)
-        mLCE_mean = 2.*np.fabs(np.mean(self.mLCE,axis= _axis)- 2.)\
+        mLCE_mean = np.fabs(2*np.mean(self.mLCE,axis= _axis)- 2.)\
             /_wp(self._max_iter)
 
         #Minimum action-like variable value per layer shape: (_lambda_1_range,)
@@ -550,6 +551,8 @@ class Experiment_execution_full(Experiment_execution):
         #L * y_{\\mathrm{b}} shape: (_lambda_1_range, _dim_ensemble)
         metric_entropy_vector = self.output_matrix * full_width_vector / 2.
 
+        metric_entropy_vector_MEGNO = (2.*self.mLCE * (full_width_vector/2.) - full_width_vector) /self._max_iter
+
 
         #y_{\\mathrm{hw}} shape: (_lambda_1_range)
         half__ = half_width_vector/2.
@@ -565,6 +568,8 @@ class Experiment_execution_full(Experiment_execution):
         mask_output_matrix = np.apply_along_axis(mask_gather, 0, self.output_matrix, (max_tan_map_L,))
         mask_output_matrix = mask_output_matrix[0]
         y_max_tangent_map = full_width_vector[mask_output_matrix] / 2.
+        h_metric_mean_MEGNO = np.mean(metric_entropy_vector_MEGNO, axis = _axis)*self._lambda_1
+        h_metric_std_MEGNO = np.std(metric_entropy_vector_MEGNO, axis = _axis)*self._lambda_1
 
         self.array_to_file[:, 11:] = np.column_stack([
                                           np.mean(self.output_matrix, axis=_axis),
@@ -584,7 +589,9 @@ class Experiment_execution_full(Experiment_execution):
                                           max_width/2.,
                                           std_width,
                                           min_widht_orbit,
-                                          y_max_tangent_map
+                                          y_max_tangent_map,
+                                          h_metric_mean_MEGNO,
+                                          h_metric_std_MEGNO
                                           ])
 
         save_output_to_file(self.array_to_file, file_name)
@@ -615,7 +622,8 @@ class Experiment_execution_full(Experiment_execution):
         self.OCL_Object.free_buffer("counter_array_collision_x_device")
 
 if __name__ == '__main__':
-    _dim_ensemble = 1024
+
+    _dim_ensemble = 128
     _common_gid_2_size = 128
     _lambda_1_range_map_out = 1
     index_value = _dim_ensemble
@@ -625,11 +633,12 @@ if __name__ == '__main__':
                     'initial_condition_size' : _dim_ensemble,
                     'free_parameter_size' : 1,
                     'omega_2_size' : 1,
-                    'lambda_1_size' : 128,
+                    'lambda_1_size' : 1536,
                     'lambda_1_ini' : _wp(5.0),
                     'lambda_1_step' : _wp(0.01),
                     'spread_from_center' : _wp(1.e-7),
                     'omega_2_initial_condition' : _wp(np.sqrt(2.5)),
+                    #'omega_2_initial_condition' : _wp(np.sqrt(2.5)),
                     'gen_whisker_map' : True,
                     'explicit_eta' : None,
                     'pre_catched_eta' : True,
@@ -639,12 +648,12 @@ if __name__ == '__main__':
                     'map_out_lambda_range' : _lambda_1_range_map_out,
                     'save_collisions' : False,
                     'save_maps' : False,
-                    'full_porosity_count' : False,
+                    'full_porosity_count' : True,
                     'first_kernel' : {'name' : None,
                                       '_g_size_0' : int(_dim_ensemble),
                                       '_g_size_1' : 1,
                                       '_g_size_2' : _common_gid_2_size,
-                                      '_local_id_0' : 256,
+                                      '_local_id_0' : 128,
                                       '_local_id_1' : 1,
                                       '_local_id_2' : 1,
                                     },
@@ -681,8 +690,8 @@ if __name__ == '__main__':
 {map_aguments['initial_condition_size']}.dat"
 
 
-    input_file = "./data/gwm.dat"
-    Experiment_execution_instance = Experiment_execution_full(STATUS, map_aguments)
+    input_file = "./data/omega_2_1.5811388300841898.dat"
+    Experiment_execution_instance = Experiment_execution_full(STATUS, map_aguments, RANDOM = True)
     Experiment_execution_instance.set_program_script('src/one_kernel_update_form.cl')
                                                      #pre_compile = {"#define MAXITER" : map_aguments["iteration_time"],
                                                      #               "#define GWM_FLAG" : int(map_aguments["gen_whisker_map"]),

@@ -5,7 +5,7 @@
 #include"modulus.h"
 
 #define MAXITER 
-#define GWM_FLAG 1
+#define GWM_FLAG 
 
 void index_finder(int offset, double spread_value, 
         double coordenate, int array_dimension, uint *index_found){
@@ -149,8 +149,10 @@ __kernel void gen_whisker_map(
         log_f_y = log(length(tangent));
         tangent = normalize(tangent);
         lyapunov += log_f_y; 
-        MEGNO += 2.*log_f_y*((double)i);
-        Y_m_n += MEGNO/((double)i); 
+        //MEGNO += 2.*log_f_y*((double)i);
+        //Y_m_n += MEGNO/((double)i); 
+        MEGNO += log_f_y*((double)i);
+        Y_m_n += 2.*MEGNO/((double)i); 
         //Find t index
         index_finder(0, ang, t, dim_ang, &angular);
         //Find y of t index
@@ -181,7 +183,7 @@ __kernel void gen_whisker_map(
                 //partition_x[index_buff_p_x] ++;
             }
     }
-    MLCE = Y_m_n / (double)MAXITER;
+    MLCE = Y_m_n / (double)(MAXITER);
 
     //index_global <----------CHANGE
     index_global = index_global * gsz_0 + gid_0;
@@ -374,7 +376,7 @@ __kernel void reduction(__global uint *LCE_MAP,
                         __local uint *counter_local_x,
                         uint dim_ang, 
                         uint dim_y,
-                        long dimension,
+                        uint dimension,
                         __constant double *_half,
                         uint offset_lambda,
                         __local uint *counter_colision_tau,

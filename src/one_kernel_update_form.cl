@@ -140,8 +140,10 @@ __kernel void gen_whisker_map(
         log_f_y = log(length(tangent));
         tangent = normalize(tangent);
         lyapunov += log_f_y; 
-        MEGNO += 2.*log_f_y*((double)i);
-        Y_m_n += MEGNO/((double)i); 
+        //MEGNO += 2.*log_f_y*((double)i);
+        //Y_m_n += MEGNO/((double)i); 
+        MEGNO += log_f_y*((double)i);
+        Y_m_n += 2.*MEGNO/((double)i); 
         //Find t index
 	    uint angular, y_wide;
         index_finder(0, ANGULAR_SCALE, t, DIM_ANG, &angular);
@@ -179,6 +181,7 @@ __kernel void gen_whisker_map(
     index_global = index_global * gsz_0 + gid_0;
     output_matrix[index_global] = lyapunov/(double)MAXITER;
     mLCE[index_global] = Y_m_n / (double)MAXITER;
+
     max_width_matrix[index_global] = max_width;
     min_width_matrix[index_global] = min_width;
     barrier(CLK_LOCAL_MEM_FENCE);
