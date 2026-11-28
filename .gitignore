@@ -3,6 +3,7 @@
 __pycache__/*
 #output/input
 *.dat
+*.map
 
 #any back_up_data
 back_up_data/

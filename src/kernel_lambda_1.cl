@@ -168,13 +168,13 @@ __kernel void gen_whisker_map(
             }
             if(FULL_POROSITY_COUNT){
                 uint index_buff_c = (uint)(((gid_2*DIM_Y + y_wide )*DIM_ANG + angular));
-                atomic_add(LCE_MAP + index_buff_c,1);
+                if(fabs(x)<0.01)atomic_add(LCE_MAP + index_buff_c,1);
                 index_buff_c-=angular;
                 if(GWM_FLAG){
                     index_finder(0, ANGULAR_SCALE, x, DIM_ANG, &angular);
                     atomic_add(partition_x_local + lid_2*DIM_ANG + angular, 1);
                     index_buff_c+=angular;
-                    atomic_add(LCE_MAP_x + index_buff_c, 1);
+                    if(fabs(t-M_PI/2.)<0.01)atomic_add(LCE_MAP_x + index_buff_c, 1);
                 }
             }
     }
@@ -221,6 +221,9 @@ __kernel void copy_map(__global uint *LCE_MAP,
                      uint dimension_sample,
                      uint dimension_matrix){
 
+/*
+ *Deprecated copy_map kernel.
+ */
 
     uint gid_0 = get_global_id(0);
     uint gid_1 = get_global_id(1);
@@ -248,7 +251,7 @@ __kernel void from_matrix_to_array(__global uint *LCE_MAP,
                                    __global uint *LCE_MAP_x, 
                                    __global float *MAP_OUT,
                                    __global float *MAP_OUT_x,
-                                   uint dim_ang, uint dim_y,
+                                    //uint dim_ang, uint dim_y,
                                    __global double *half_width,
                                    __global double *lambda_1,
                                    uint offset_size, // g_2/lamb_r_m_o 
@@ -262,26 +265,41 @@ __kernel void from_matrix_to_array(__global uint *LCE_MAP,
     uint gsz_1 = get_global_size(1);
     uint gsz_2 = get_global_size(2);
 
-    double y_scale = 2.*lambda_1[full_offset*index_offset+offset_size*gid_2]*
-        half_width[full_offset*index_offset+offset_size*gid_2] / (double)dim_y;
-    double x_scale = 8.0*atan(1.0) / (double)dim_ang;
+    double f_h_w = 2.*lambda_1[full_offset*index_offset+offset_size*gid_2];
+    double y_scale = half_width[full_offset*index_offset+offset_size*gid_2] / (double)DIM_Y;
+    double x_scale = 2*M_PI/ (double)DIM_ANG;
     double LCE_value_in_cell;
     float s_x, s_y;
     uint index, index_out;
+    for(uint i = gid_1; i < DIM_Y; i+=gsz_1 ){
+        for(uint j = gid_0; j < DIM_ANG; j+=gsz_0){
+
+                index_out = ((i * DIM_ANG + j)*3)*gsz_2 + gid_2;
+                MAP_OUT[index_out] = 0.;
+                MAP_OUT_x[index_out] = 0.;
+                index_out = ((i * DIM_ANG + j)*3 + 1)*gsz_2 + gid_2;
+                MAP_OUT[index_out] = 0.;
+                MAP_OUT_x[index_out] = 0.;
+                index_out = ((i * DIM_ANG + j)*3 + 2)*gsz_2 + gid_2;
+                MAP_OUT[index_out] = 0.;
+                MAP_OUT_x[index_out] = 0.;
+        }
+    }
+    barrier(CLK_GLOBAL_MEM_FENCE);
     
-    for(uint i = gid_1; i < dim_y; i+=gsz_1 ){
-        for(uint j = gid_0; j < dim_ang; j+=gsz_0){
-                //index = ((i * dim_ang + j)*full_offset + offset_size*gid_2);
-                index = (((gid_2)*dim_y + i )*dim_ang +j );
-                s_x = (float)(x_scale*(double)j);
-                s_y = (float)(y_scale*(double)((double)i - (double)(dim_y/2.)));
-                index_out = ((i * dim_ang + j)*3)*gsz_2 + gid_2;
+    for(uint i = gid_1; i < DIM_Y; i+=gsz_1 ){
+        for(uint j = gid_0; j < DIM_ANG; j+=gsz_0){
+                //index = ((i * DIM_ANG + j)*full_offset + offset_size*gid_2);
+                index = (((gid_2)*DIM_Y + i )*DIM_ANG +j );
+                s_x = (float)modulus((x_scale*(double)j), 2*M_PI);
+                s_y = (float)(f_h_w*y_scale*((double)i - (double)(DIM_Y)/2.));
+                index_out = ((i * DIM_ANG + j)*3)*gsz_2 + gid_2;
                 MAP_OUT[index_out] = s_x;
                 MAP_OUT_x[index_out] = s_x;
-                index_out = ((i * dim_ang + j)*3 +1)*gsz_2 + gid_2;
+                index_out = ((i * DIM_ANG + j)*3 +1)*gsz_2 + gid_2;
                 MAP_OUT[index_out] = s_y;
                 MAP_OUT_x[index_out] = s_y;
-                index_out = ((i * dim_ang + j)*3 +2)*gsz_2 + gid_2;
+                index_out = ((i * DIM_ANG + j)*3 +2)*gsz_2 + gid_2;
                 LCE_value_in_cell = (float)LCE_MAP[index];
                 MAP_OUT[index_out] =  LCE_value_in_cell ;
                 LCE_value_in_cell = (float)LCE_MAP_x[index];

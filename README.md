@@ -93,11 +93,12 @@ Inside every Python script there is some guide, and if you want to chage the nam
 Nowadays we are working on improving the readability of the code so we are in the stage of **housekeeping**. Much of the enviroment variables are hardwire into the code.
 
 - [x] Replace cos(t) and sin(t) for sincos(t, *ptr) function.
-- [ ] Housekeeping.
-- [ ] Explicit use of FMA functions.
+- [-] Housekeeping.
+- [-] Explicit use of FMA functions (testing).
 - [ ] Fixed raster scale. 
-- [ ] Improve memory access.
+- [x] Improve memory access.
 - [ ] Output files from plain text to binary.
+- [ ] Output map files from full FP32 rasters to Image files.
 
 ## Acknowledgments
 I would like to thank the director of this work, PhD Pablo M. Cincotta, for having guided me throughout the development process of this work, in addition to providing me with his FORTRAN code for calculating the chaos estimator, MEGNO, which I then parallelized using OpenCL. 

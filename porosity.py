@@ -342,7 +342,7 @@ class Experiment_execution_full(Experiment_execution):
                                                                self.OCL_Object.LCE_MAP_x_device,
                                                                self.OCL_Object.MAP_OUT_device,
                                                                self.OCL_Object.MAP_OUT_x_device,
-                                                                self._dim_ang, self._dim_y,
+                                                               # self._dim_ang, self._dim_y, #Implemented on pre-compile time
                                                              self.OCL_Object.half_device,
                                                              self.OCL_Object.lambda_1_device,
                                                              _wpui(self._g_size_2/self._lambda_1_range_map_out),
@@ -389,9 +389,9 @@ class Experiment_execution_full(Experiment_execution):
 
     def save_auxilliary_data_map(self, index_offset  : int) -> None:
         for name in np.arange(self._lambda_1_range_map_out):
-            file_map = f"{self.directory}/map_\
+            file_map = f"{self.directory}/map_{self.initial_conditions_omega_2[0]}_{MAP_NAME}_\
 {self._lambda_1[index_offset*self._g_size_2 + name*int(self._g_size_2/self._lambda_1_range_map_out)]}.map"
-            file_map_x = f"{self.directory}/map_x_\
+            file_map_x = f"{self.directory}/map_x_{self.initial_conditions_omega_2[0]}_{MAP_NAME}_\
 {self._lambda_1[index_offset*self._g_size_2+ name*int(self._g_size_2/self._lambda_1_range_map_out)]}.map"
 
             with open(file_map, "w") as file, open(file_map_x, "w") as file_x:
@@ -539,7 +539,6 @@ class Experiment_execution_full(Experiment_execution):
 
 
 
-        #mLCE_MEGNO_per_orbit = np.flip(mLCE_MEGNO_per_orbit, axis=_axis)
 
         mlce =(np.fabs(2*np.mean(self.mLCE, axis=_axis)) - 2.)/_wp(self._max_iter)
 
@@ -642,8 +641,9 @@ if __name__ == '__main__':
     _lambda_1_range_map_out = 1
     index_value = _dim_ensemble
     if index_value > 256: index_value = 256
+    MAP_NAME = ""
 
-    map_aguments = {'iteration_time' : 10**7,
+    map_aguments = {'iteration_time' : 10**2,
                     'initial_condition_size' : _dim_ensemble,
                     'free_parameter_size' : 1,
                     'omega_2_size' : 1,
@@ -651,7 +651,7 @@ if __name__ == '__main__':
                     'lambda_1_ini' : _wp(5.0),
                     'lambda_1_step' : _wp(0.01),
                     'spread_from_center' : _wp(1.e-7),
-                    'omega_2_initial_condition' : _wp(np.sqrt(2.5)),
+                    'omega_2_initial_condition' : _wp(np.sqrt(1.7)),
                     'gen_whisker_map' : True,
                     'explicit_eta' : None,
                     'pre_catched_eta' : True,
@@ -666,7 +666,7 @@ if __name__ == '__main__':
                                       '_g_size_0' : int(_dim_ensemble),
                                       '_g_size_1' : 1,
                                       '_g_size_2' : _common_gid_2_size,
-                                      '_local_id_0' : 128,
+                                      '_local_id_0' : index_value,
                                       '_local_id_1' : 1,
                                       '_local_id_2' : 1,
                                     },
@@ -703,9 +703,9 @@ if __name__ == '__main__':
 {map_aguments['initial_condition_size']}.dat"
 
 
-    input_file = "./data/wm_eta_found_22-11-2026__10:56:03_gwm_True_it_time_10000000_eta_size_1_ensemble_size_128.dat"
+    input_file = "./data/omega_2_1.3038404810405297.dat"
     Experiment_execution_instance = Experiment_execution_full(STATUS, map_aguments, RANDOM = True)
-    Experiment_execution_instance.set_program_script('src/one_kernel_update_form.cl')
+    Experiment_execution_instance.set_program_script('src/kernel_porosity_form.cl')
     Experiment_execution_instance.set_file_as_initial_conditions(input_file)
     start_time = time.time()
     Experiment_execution_instance.create_device_buffers()
