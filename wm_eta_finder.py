@@ -298,7 +298,7 @@ if __name__ == '__main__':
                     'lambda_1_ini' : _wp(5.),
                     'lambda_1_step' : _wp(0.01),
                     'spread_from_center' : _wp(1.e-7),
-                    'omega_2_initial_condition' : _wp(np.sqrt(2.5)),
+                    'omega_2_initial_condition' : _wp(np.sqrt(1.7)),
                     'gen_whisker_map' : True,
                     'explicit_eta' : None,
                     'full_porosity_count':False,
