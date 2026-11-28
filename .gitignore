@@ -4,6 +4,8 @@ __pycache__/*
 
 #output/input
 *.dat
+data/
+*.map
 
 #any back_up_data
 back_up_data/
