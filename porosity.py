@@ -567,7 +567,7 @@ if __name__ == '__main__':
     index_value = _dim_ensemble
     if index_value > 256: index_value = 256
 
-    map_aguments = {'iteration_time' : 10**4,
+    map_aguments = {'iteration_time' : 10**7,
                     'initial_condition_size' : _dim_ensemble,
                     'free_parameter_size' : 1,
                     'omega_2_size' : 1,
@@ -575,8 +575,8 @@ if __name__ == '__main__':
                     'lambda_1_ini' : _wp(5.0),
                     'lambda_1_step' : _wp(0.01),
                     'spread_from_center' : _wp(1.e-7),
-                    'omega_2_initial_condition' : _wp(np.sqrt(2.5)),
-                    'gen_whisker_map' : False,
+                    'omega_2_initial_condition' : _wp(np.sqrt(1.7)),
+                    'gen_whisker_map' : True,
                     'explicit_eta' : None,
                     'pre_catched_eta' : True,
                     'raster_size' : {'_dim_ang' : 2048,
@@ -626,7 +626,7 @@ if __name__ == '__main__':
 {map_aguments['initial_condition_size']}.dat"
 
 
-    input_file = "./data/resultados_640.dat"
+    input_file = "./data/omega_2_1.3038404810405297.dat"
     Experiment_execution_instance = Experiment_execution_full(STATUS, map_aguments)
     Experiment_execution_instance.set_program_script('src/one_kernel_form.cl')
     Experiment_execution_instance.set_file_as_initial_conditions(input_file)
